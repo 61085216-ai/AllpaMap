@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AllpaMap - Red Nacional de Protección de Tierras Agrícolas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map { height: 600px; width: 100%; border-radius: 0.75rem; }
+    </style>
+</head>
+<body class="bg-stone-100 font-sans text-stone-800">
+
+    <header class="bg-emerald-700 text-white p-4 shadow-md flex flex-col sm:flex-row justify-between items-center gap-3">
+        <div>
+            <h1 class="text-2xl font-bold tracking-wide">ALLPAMAP</h1>
+            <p class="text-xs text-emerald-100 italic">"Allpanchista waqaychasun" - Red Nacional de Protección Agrícola</p>
+        </div>
+        <div class="flex w-full sm:w-auto max-w-md gap-2">
+            <input type="text" id="searchLocation" placeholder="Buscar distrito, ciudad o región en Perú..." 
+                class="w-full sm:w-72 text-stone-800 text-sm px-3 py-1.5 rounded border-0 focus:ring-2 focus:ring-emerald-400 focus:outline-none">
+            <button id="btnSearch" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm px-4 py-1.5 rounded transition-colors shadow">
+                Buscar
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-4 gap-4">
+        
+        <section class="lg:col-span-1 flex flex-col gap-4">
+            
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-stone-200">
+                <h2 class="text-md font-semibold text-emerald-800 mb-3 flex items-center gap-2">
+                    📍 Registrar Nueva Siembra
+                </h2>
+                <p class="text-xs text-stone-500 mb-4">Navega a cualquier punto de Perú y haz clic en el mapa para capturar las coordenadas de la zona agrícola.</p>
+                
+                <form id="siembraForm" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-stone-600 mb-1">Coordenadas</label>
+                        <input type="text" id="coords" readonly placeholder="Haz clic en el mapa" 
+                            class="w-full bg-stone-50 border border-stone-300 text-xs rounded p-2 text-stone-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-stone-600 mb-1">Región / Ubicación</label>
+                        <input type="text" id="nombreZona" placeholder="Ej. Oropesa, Cusco / Valle de Tambo" required
+                            class="w-full border border-stone-300 text-sm rounded p-2 focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-stone-600 mb-1">¿Qué planta se está cultivando?</label>
+                        <select id="tipoPlanta" class="w-full border border-stone-300 text-sm rounded p-2 bg-white focus:ring-2 focus:ring-emerald-500">
+                            <option value="Maíz">🌽 Maíz</option>
+                            <option value="Papa">🥔 Papa / Tubérculos</option>
+                            <option value="Hortalizas">🥬 Hortalizas / Verduras</option>
+                            <option value="Frutales">🍎 Árboles Frutales</option>
+                            <option value="Otros">🌱 Otro Cultivo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-stone-600 mb-1">Variedad o Detalle</label>
+                        <input type="text" id="detallePlanta" placeholder="Ej. Maíz Amarillo, Papa Amarilla Tumbay" 
+                            class="w-full border border-stone-300 text-sm rounded p-2 focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm py-2 rounded shadow transition-colors">
+                        Guardar en el Mapa
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-stone-200">
+                <h2 class="text-md font-semibold text-stone-700 mb-3">Leyenda de Cultivos</h2>
+                <div class="space-y-2 text-xs">
+                    <div class="flex items-center gap-3">
+                        <span class="w-4 h-4 rounded-full bg-yellow-500 inline-block border border-white shadow-sm"></span>
+                        <span class="font-medium text-stone-600">Maíz (Zonas Doradas)</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-4 h-4 rounded-full bg-amber-700 inline-block border border-white shadow-sm"></span>
+                        <span class="font-medium text-stone-600">Papa / Tubérculos</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-4 h-4 rounded-full bg-green-500 inline-block border border-white shadow-sm"></span>
+                        <span class="font-medium text-stone-600">Hortalizas y Legumbres</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-4 h-4 rounded-full bg-red-500 inline-block border border-white shadow-sm"></span>
+                        <span class="font-medium text-stone-600">Árboles Frutales</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-4 h-4 rounded-full bg-stone-500 inline-block border border-white shadow-sm"></span>
+                        <span class="font-medium text-stone-600">Otros / En Preparación</span>
+                    </div>
+                </div>
+                <hr class="my-3 border-stone-100">
+                <div class="text-[11px] text-stone-500">
+                    * Los puntos georreferenciados delimitan de manera comunitaria los campos fértiles en peligro de urbanización.
+                </div>
+            </div>
+        </section>
+
+        <section class="lg:col-span-3 flex flex-col gap-2">
+            <div class="bg-white p-2 rounded-xl shadow-sm border border-stone-200">
+                <div id="map"></div>
+            </div>
+            <div class="text-xs text-stone-500 px-2 flex justify-between items-center flex-wrap gap-2">
+                <span>🇵🇪 Cobertura Total: Territorio Peruano</span>
+                <span class="font-semibold text-emerald-700">AllpaMap Nacional V1.5</span>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // 1. Inicializar el mapa centrado en una vista general de todo el PERÚ
+        const map = L.map('map').setView([-9.1900, -75.0152], 6); // Vista general del país
+
+        // 2. Capa de mapa híbrida/clara fluida
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap colaboradores | AllpaMap Perú'
+        }).addTo(map);
+
+        let tempMarker = null;
+
+        // Configuración de Colores y Emojis
+        const coloresCultivos = {
+            'Maíz': '#f59e0b', 'Papa': '#b45309', 'Hortalizas': '#10b981', 'Frutales': '#ef4444', 'Otros': '#6b7280'
+        };
+        const emojisCultivos = {
+            'Maíz': '🌽', 'Papa': '🥔', 'Hortalizas': '🥬', 'Frutales': '🍎', 'Otros': '🌱'
+        };
+
+        // 3. Capturar clics en el mapa en cualquier parte del país
+        map.on('click', function(e) {
+            const lat = e.latlng.lat.toFixed(6);
+            const lng = e.latlng.lng.toFixed(6);
+            
+            document.getElementById('coords').value = `${lat}, ${lng}`;
+
+            if (tempMarker) {
+                tempMarker.setLatLng(e.latlng);
+            } else {
+                tempMarker = L.marker(e.latlng).addTo(map);
+                tempMarker.bindPopup("<b>Zona Agrícola Seleccionada</b><br>Completa los datos en el panel izquierdo.").openPopup();
+            }
+        });
+
+        // 4. Guardar Marcador Definitivo
+        document.getElementById('siembraForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const coordsInput = document.getElementById('coords').value;
+            if (!coordsInput) {
+                alert("Por favor, haz clic en alguna zona agrícola del mapa primero.");
+                return;
+            }
+
+            const zona = document.getElementById('nombreZona').value;
+            const tipo = document.getElementById('tipoPlanta').value;
+            const detalle = document.getElementById('detallePlanta').value || "Cultivo general";
+            const [lat, lng] = coordsInput.split(',').map(Number);
+
+            const markerColor = coloresCultivos[tipo] || '#6b7280';
+            const emoji = emojisCultivos[tipo] || '🌱';
+
+            // Crear el punto de cultivo interactivo
+            const puntoAgricola = L.circleMarker([lat, lng], {
+                radius: 11,
+                fillColor: markerColor,
+                color: '#fff',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.9
+            }).addTo(map);
+
+            puntoAgricola.bindPopup(`
+                <div style="font-family: sans-serif; min-width: 160px;">
+                    <strong style="color: #047857; font-size: 14px;">${emoji} ${tipo}</strong><br>
+                    <b>Variedad:</b> ${detalle}<br>
+                    <b>Ubicación:</b> ${zona}<br>
+                    <hr style="margin: 4px 0; border-color: #eee;">
+                    <span style="font-size: 10px; color: #777;">Registrado en AllpaMap Nacional</span>
+                </div>
+            `).openPopup();
+
+            // Resetear el formulario
+            if (tempMarker) {
+                map.removeLayer(tempMarker);
+                tempMarker = null;
+            }
+            document.getElementById('siembraForm').reset();
+            document.getElementById('coords').value = '';
+        });
+
+        // 5. FUNCIÓN DE BÚSQUEDA NACIONAL (Geocoding libre sin API Key)
+        function buscarLugar() {
+            const query = document.getElementById('searchLocation').value;
+            if (!query) return;
+
+            // Buscamos limitando los resultados idealmente a Perú
+            const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=pe&q=${encodeURIComponent(query)}`;
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        const result = data[0];
+                        const lat = parseFloat(result.lat);
+                        const lon = parseFloat(result.lon);
+                        
+                        // Mover el mapa suavemente al lugar encontrado y hacer zoom detallado
+                        map.setView([lat, lon], 14);
+                    } else {
+                        alert("No se encontró el lugar. Intenta agregando la provincia o región (Ej: 'Oropesa, Cusco' o 'Chanchamayo').");
+                    }
+                })
+                .catch(error => {
+                    console.error("Error al buscar:", error);
+                    alert("Hubo un problema al conectar con el servidor de búsqueda.");
+                });
+        }
+
+        // Eventos del buscador
+        document.getElementById('btnSearch').addEventListener('click', buscarLugar);
+        document.getElementById('searchLocation').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') buscarLugar();
+        });
+
+        // Puntos de ejemplo sembrados inicialmente en distintas partes del Perú
+        const ejemplosNacionales = [
+            { lat: -13.5644, lng: -71.7719, tipo: 'Maíz', detalle: 'Maíz Blanco Gigante', zona: 'Oropesa, Cusco' },
+            { lat: -11.1204, lng: -77.2078, tipo: 'Hortalizas', detalle: 'Lechuga orgánica', zona: 'Huaral, Lima' },
+            { lat: -12.0645, lng: -75.2104, tipo: 'Papa', detalle: 'Papa Yungay', zona: 'Huancayo, Junín' }
+        ];
+
+        ejemplosNacionales.forEach(ej => {
+            L.circleMarker([ej.lat, ej.lng], {
+                radius: 10,
+                fillColor: coloresCultivos[ej.tipo],
+                color: '#fff',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.85
+            }).addTo(map).bindPopup(`
+                <div style="font-family: sans-serif;">
+                    <strong style="color: #047857;">${emojisCultivos[ej.tipo]} ${ej.tipo}</strong><br>
+                    <b>Variedad:</b> ${ej.detalle}<br>
+                    <b>Zona:</b> ${ej.zona}
+                </div>
+            `);
+        });
+    </script>
+</body>
+</html>
